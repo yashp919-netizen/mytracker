@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Snapshot — MyTracker{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div class="page-title">Progress Snapshot</div>
+  <div class="page-subtitle">Screenshot for Instagram · {{ week_label }}</div>
+</div>
+
+<!-- Controls -->
+<div class="snap-controls mb-4">
+  <div class="d-flex align-items-center gap-3">
+    <span class="section-label mb-0">Theme</span>
+    <div class="theme-swatches">
+      <div class="swatch swatch-purple active" onclick="setTheme('purple', this)" title="Purple"></div>
+      <div class="swatch swatch-midnight" onclick="setTheme('midnight', this)" title="Midnight"></div>
+      <div class="swatch swatch-carbon" onclick="setTheme('carbon', this)" title="Carbon"></div>
+      <div class="swatch swatch-forest" onclick="setTheme('forest', this)" title="Forest"></div>
+    </div>
+  </div>
+  <button class="btn btn-warning ms-auto" onclick="downloadCard()">
+    <i class="bi bi-download me-2"></i>Download PNG
+  </button>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-auto">
+    <div id="snapCard" class="snap-card">
+      <!-- Header -->
+      <div class="snap-header">
+        <div class="snap-logo">
+          <div class="snap-logo-dot">⚡</div>
+          MyTracker
+        </div>
+        <div class="snap-week">{{ week_label }}<br>{{ month_label }}</div>
+      </div>
+
+      <!-- Streaks -->
+      <div class="snap-streaks">
+        <div class="snap-streak-box workout-box">
+          <div class="snap-streak-num">{{ workout_streak }}</div>
+          <div class="snap-streak-emoji">🔥</div>
+          <div class="snap-streak-lbl">Workout Streak</div>
+        </div>
+        <div class="snap-streak-box ai-box">
+          <div class="snap-streak-num">{{ ai_streak }}</div>
+          <div class="snap-streak-emoji">🧠</div>
+          <div class="snap-streak-lbl">Learning Streak</div>
+        </div>
+      </div>
+
+      <!-- This Week -->
+      <div class="snap-section-label">This Week</div>
+      <div class="snap-stats-grid">
+        <div class="snap-stat-tile">
+          <div class="snap-stat-num" style="color: var(--teal)">{{ week_workouts }}</div>
+          <div class="snap-stat-lbl">Workouts</div>
+        </div>
+        <div class="snap-stat-tile">
+          <div class="snap-stat-num" style="color: var(--blue)">{{ week_ai_hours }}h</div>
+          <div class="snap-stat-lbl">AI Learning</div>
+        </div>
+      </div>
+
+      <!-- This Month -->
+      <div class="snap-section-label">This Month</div>
+      <div class="snap-stats-grid">
+        <div class="snap-stat-tile">
+          <div class="snap-stat-num" style="color: var(--teal)">{{ month_workouts }}</div>
+          <div class="snap-stat-lbl">Workouts</div>
+        </div>
+        <div class="snap-stat-tile">
+          <div class="snap-stat-num" style="color: var(--blue)">{{ month_ai_hours }}h</div>
+          <div class="snap-stat-lbl">AI Learning</div>
+        </div>
+      </div>
+
+      {% if top_topics %}
+      <div class="snap-section-label">Top Topics</div>
+      <div class="snap-topics">
+        {% for t in top_topics %}
+        <div class="snap-topic-chip">{{ t.topic }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      {% if prs %}
+      <div class="snap-section-label">Personal Records</div>
+      <div class="snap-prs">
+        {% for pr in prs %}
+        <div class="snap-pr-item">
+          <span class="snap-pr-name">{{ pr.name }}</span>
+          <span class="snap-pr-val">{{ pr.best_weight }}{{ pr.weight_unit }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div class="snap-divider"></div>
+
+      <!-- All time -->
+      <div class="snap-alltime">
+        <div class="snap-alltime-item">
+          <div class="snap-alltime-num" style="color:var(--teal)">{{ total_workouts }}</div>
+          <div class="snap-alltime-lbl">Workouts</div>
+        </div>
+        <div class="snap-alltime-item">
+          <div class="snap-alltime-num" style="color:var(--blue)">{{ total_ai_hours }}h</div>
+          <div class="snap-alltime-lbl">Learning</div>
+        </div>
+      </div>
+
+      <div class="snap-brand">mytracker · built in public</div>
+    </div>
+
+    <p class="text-center mt-3" style="color: var(--text-disabled); font-size: 0.78rem;">
+      <i class="bi bi-info-circle me-1"></i>
+      Download PNG or screenshot on your phone
+    </p>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+const themes = {
+  purple:   'linear-gradient(150deg, #0a0514 0%, #180c38 50%, #0a0514 100%)',
+  midnight: 'linear-gradient(150deg, #020814 0%, #0a1e40 50%, #020814 100%)',
+  carbon:   'linear-gradient(150deg, #080808 0%, #141420 50%, #080808 100%)',
+  forest:   'linear-gradient(150deg, #020a04 0%, #0a2010 50%, #020a04 100%)',
+};
+
+function setTheme(name, el) {
+  document.getElementById('snapCard').style.background = themes[name];
+  document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+  el.classList.add('active');
+}
+
+async function downloadCard() {
+  const card = document.getElementById('snapCard');
+  const canvas = await html2canvas(card, { scale: 3, backgroundColor: null, useCORS: true, logging: false });
+  const link = document.createElement('a');
+  link.download = `mytracker-{{ today }}.png`;
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+}
+</script>
+{% endblock %}

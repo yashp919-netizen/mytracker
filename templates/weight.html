@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}Weight — MyTracker{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-start page-header">
+  <div>
+    <div class="page-title">Weight</div>
+    <div class="page-subtitle">Track your progress over time</div>
+  </div>
+  <button class="btn btn-info" data-bs-toggle="modal" data-bs-target="#weightModal">
+    <i class="bi bi-plus-lg me-1"></i>Log Weight
+  </button>
+</div>
+
+{% if entries %}
+<!-- Chart -->
+<div class="card mb-4">
+  <div class="card-body">
+    <div class="section-label mb-3">Weight Over Time</div>
+    <canvas id="weightChart" height="120"></canvas>
+  </div>
+</div>
+
+<!-- History -->
+<div class="card">
+  <div class="card-header">History</div>
+  <div class="card-body" id="weightList">
+    {% for e in entries %}
+    <div class="weight-entry" id="weight-{{ e.id }}">
+      <div>
+        <span class="weight-val">{{ e.weight }} {{ e.unit }}</span>
+        <span style="font-size: 0.78rem; color: var(--text-secondary); margin-left: 10px;">{{ e.date }}</span>
+        {% if e.notes %}<span style="font-size: 0.75rem; color: var(--text-disabled); margin-left: 6px;">· {{ e.notes }}</span>{% endif %}
+      </div>
+      <button class="btn btn-outline-danger btn-sm" onclick="deleteWeight({{ e.id }})">
+        <i class="bi bi-trash"></i>
+      </button>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% else %}
+<div class="card">
+  <div class="card-body">
+    <div class="empty-state">
+      <i class="bi bi-graph-up-arrow empty-state-icon"></i>
+      <div class="empty-state-title">No entries yet</div>
+      <div class="empty-state-sub">Start tracking your weight</div>
+      <button class="btn btn-info" data-bs-toggle="modal" data-bs-target="#weightModal">
+        Log your first entry
+      </button>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Log Weight Modal -->
+<div class="modal fade" id="weightModal" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title">Log Weight</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label">Date</label>
+          <input type="date" id="wDate" class="form-control" value="{{ today }}">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Weight</label>
+          <div class="input-group">
+            <input type="number" id="wWeight" class="form-control" placeholder="70" step="0.1" min="1">
+            <select id="wUnit" class="form-select" style="max-width:80px">
+              <option>kg</option>
+              <option>lbs</option>
+            </select>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Notes (optional)</label>
+          <input type="text" id="wNotes" class="form-control" placeholder="Morning, after workout...">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-info w-100" onclick="submitWeight()">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+{% if entries %}
+const entries = {{ entries | tojson }};
+const labels = entries.map(e => e.date).reverse();
+const vals = entries.map(e => e.weight).reverse();
+
+new Chart(document.getElementById('weightChart'), {
+  type: 'line',
+  data: {
+    labels,
+    datasets: [{
+      data: vals,
+      borderColor: 'rgba(191,90,242,0.9)',
+      backgroundColor: 'rgba(191,90,242,0.08)',
+      fill: true,
+      tension: 0.4,
+      pointRadius: 4,
+      pointBackgroundColor: 'rgba(191,90,242,1)',
+      borderWidth: 2
+    }]
+  },
+  options: {
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#1E1E22', borderColor: '#3C3C43', borderWidth: 1,
+        titleColor: '#F0F0F5', bodyColor: '#8A8A95', padding: 10,
+        titleFont: { family: 'Inter', weight: '700' },
+        bodyFont: { family: 'Inter' }
+      }
+    },
+    scales: {
+      x: {
+        grid: { color: 'rgba(255,255,255,0.04)', drawBorder: false },
+        ticks: { color: '#48484F', font: { family: 'Inter', size: 11 }, maxRotation: 45 },
+        border: { display: false }
+      },
+      y: {
+        grid: { color: 'rgba(255,255,255,0.04)', drawBorder: false },
+        ticks: { color: '#48484F', font: { family: 'Inter', size: 11 } },
+        border: { display: false }
+      }
+    }
+  }
+});
+{% endif %}
+
+async function submitWeight() {
+  const weight = parseFloat(document.getElementById('wWeight').value);
+  const date = document.getElementById('wDate').value;
+  if (!weight || !date) { alert('Please fill in weight and date.'); return; }
+  const res = await fetch('/weight/add', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ date, weight, unit: document.getElementById('wUnit').value, notes: document.getElementById('wNotes').value })
+  });
+  if ((await res.json()).success) location.reload();
+}
+
+async function deleteWeight(id) {
+  if (!confirm('Delete this entry?')) return;
+  const res = await fetch(`/weight/delete/${id}`, { method: 'DELETE' });
+  if ((await res.json()).success) document.getElementById(`weight-${id}`).remove();
+}
+</script>
+{% endblock %}

@@ -1,0 +1,6 @@
+tracker.db
+__pycache__/
+*.pyc
+.env
+*.bat
+create_shortcut.ps1

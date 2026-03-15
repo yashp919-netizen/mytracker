@@ -1,0 +1,374 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — MyTracker{% endblock %}
+{% block content %}
+
+<!-- Page Header -->
+<div class="d-flex justify-content-between align-items-start page-header">
+  <div>
+    <div class="page-title">Dashboard</div>
+    <div class="page-subtitle">{{ today }}</div>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="/workout" class="btn btn-primary btn-sm px-3">
+      <i class="bi bi-plus-lg me-1"></i>Workout
+    </a>
+    <a href="/ai-learning" class="btn btn-success btn-sm px-3">
+      <i class="bi bi-plus-lg me-1"></i>Learn
+    </a>
+  </div>
+</div>
+
+<!-- Streak Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="streak-card workout">
+      <div class="streak-icon">🔥</div>
+      <div class="streak-number">{{ workout_streak }}</div>
+      <div class="streak-label">Workout Streak</div>
+      <div class="streak-sub">days in a row</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="streak-card ai">
+      <div class="streak-icon">🧠</div>
+      <div class="streak-number">{{ ai_streak }}</div>
+      <div class="streak-label">Learning Streak</div>
+      <div class="streak-sub">days in a row</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="streak-card total-card">
+      <div class="streak-icon">💪</div>
+      <div class="streak-number">{{ total_workouts }}</div>
+      <div class="streak-label">Total Workouts</div>
+      <div class="streak-sub">all time</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="streak-card ai">
+      <div class="streak-icon">⏱️</div>
+      <div class="streak-number">{{ total_ai_hours }}</div>
+      <div class="streak-label">Learning Hours</div>
+      <div class="streak-sub">all time</div>
+    </div>
+  </div>
+</div>
+
+<!-- Today Summary -->
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <div class="today-card">
+      <div class="today-icon-wrap workout">
+        <i class="bi bi-dumbbell" style="color: var(--teal)"></i>
+      </div>
+      <div>
+        <div class="today-card-val" style="color: var(--teal)">{{ today_workouts }}</div>
+        <div class="today-card-label">Today's Workouts</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="today-card">
+      <div class="today-icon-wrap ai">
+        <i class="bi bi-robot" style="color: var(--blue)"></i>
+      </div>
+      <div>
+        <div class="today-card-val" style="color: var(--blue)">{{ today_ai_mins }}m</div>
+        <div class="today-card-label">Today's Learning</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Weekly Goals -->
+<div class="card mb-4">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <div class="section-label">Weekly Goals</div>
+      </div>
+      <button class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#goalsModal">
+        <i class="bi bi-pencil me-1"></i>Edit
+      </button>
+    </div>
+    <div class="goal-row">
+      <div class="goal-labels">
+        <span class="goal-name">💪 Workouts</span>
+        <span class="goal-progress-text" style="color: var(--teal)">{{ week_workouts_count }} / {{ goals.workouts_per_week }}</span>
+      </div>
+      <div class="goal-bar">
+        <div class="goal-fill workout" style="width: {{ [[week_workouts_count / goals.workouts_per_week * 100, 0]|max, 100]|min }}%"></div>
+      </div>
+    </div>
+    <div class="goal-row">
+      <div class="goal-labels">
+        <span class="goal-name">🧠 AI Learning</span>
+        <span class="goal-progress-text" style="color: var(--blue)">{{ week_ai_hours_count }}h / {{ goals.ai_hours_per_week }}h</span>
+      </div>
+      <div class="goal-bar">
+        <div class="goal-fill ai" style="width: {{ [[week_ai_hours_count / goals.ai_hours_per_week * 100, 0]|max, 100]|min }}%"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts -->
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <div class="card chart-card h-100">
+      <div class="card-body">
+        <div class="section-label mb-3">Workouts — Last 7 Days</div>
+        <canvas id="workoutChart" height="160"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card chart-card h-100">
+      <div class="card-body">
+        <div class="section-label mb-3">AI Learning (mins) — Last 7 Days</div>
+        <canvas id="aiChart" height="160"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Activity Heatmap -->
+<div class="card mb-4">
+  <div class="card-body">
+    <div class="d-flex gap-3 align-items-center mb-4 flex-wrap">
+      <div class="section-label mb-0">Activity — Last 12 Weeks</div>
+      <div class="d-flex gap-2 ms-auto">
+        <button class="btn btn-outline-primary btn-sm active" id="hmWorkoutBtn" onclick="switchHeatmap('workout', this)">Workouts</button>
+        <button class="btn btn-outline-success btn-sm" id="hmAiBtn" onclick="switchHeatmap('ai', this)">AI Learning</button>
+      </div>
+    </div>
+    <div class="heatmap-wrap">
+      <div class="heatmap-days" id="heatmapDays"></div>
+    </div>
+    <div class="d-flex align-items-center gap-2 mt-3">
+      <small style="color: var(--text-disabled); font-size: 0.7rem;">Less</small>
+      <div id="hmLegend" class="d-flex gap-1"></div>
+      <small style="color: var(--text-disabled); font-size: 0.7rem;">More</small>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Activity -->
+<div class="row g-3">
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Recent Workouts</span>
+        <a href="/workout" class="btn btn-outline-secondary btn-sm">View all</a>
+      </div>
+      <div class="card-body">
+        {% for w in recent_workouts %}
+        <div class="activity-item">
+          <div class="activity-dot workout"><i class="bi bi-dumbbell"></i></div>
+          <div class="flex-grow-1">
+            <div class="activity-name">{{ w.name }}</div>
+            <div class="activity-meta">{{ w.date }}</div>
+          </div>
+          <span class="activity-badge workout">Workout</span>
+        </div>
+        {% else %}
+        <div class="empty-state py-4">
+          <i class="bi bi-dumbbell empty-state-icon"></i>
+          <div class="empty-state-title">No workouts yet</div>
+          <div class="empty-state-sub">Start logging your training</div>
+          <a href="/workout" class="btn btn-primary btn-sm">Log workout</a>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Recent AI Sessions</span>
+        <a href="/ai-learning" class="btn btn-outline-secondary btn-sm">View all</a>
+      </div>
+      <div class="card-body">
+        {% for s in recent_ai %}
+        <div class="activity-item">
+          <div class="activity-dot ai"><i class="bi bi-robot"></i></div>
+          <div class="flex-grow-1">
+            <div class="activity-name">{{ s.topic }}</div>
+            <div class="activity-meta">{{ s.date }} · {{ s.duration_mins }} min</div>
+          </div>
+          <span class="activity-badge ai">{{ s.resource_type }}</span>
+        </div>
+        {% else %}
+        <div class="empty-state py-4">
+          <i class="bi bi-robot empty-state-icon"></i>
+          <div class="empty-state-title">No sessions yet</div>
+          <div class="empty-state-sub">Track your AI learning</div>
+          <a href="/ai-learning" class="btn btn-success btn-sm">Log session</a>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Goals Modal -->
+<div class="modal fade" id="goalsModal" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title">Weekly Goals</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label">Workouts per week</label>
+          <input type="number" id="goalWorkouts" class="form-control" value="{{ goals.workouts_per_week }}" min="1" max="14">
+        </div>
+        <div>
+          <label class="form-label">AI Learning hours per week</label>
+          <input type="number" id="goalAI" class="form-control" value="{{ goals.ai_hours_per_week }}" min="1" max="40">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary w-100" onclick="saveGoals()">Save Goals</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const weeklyWorkouts = {{ weekly_workouts | tojson }};
+const weeklyAI = {{ weekly_ai | tojson }};
+
+const labels = [];
+for (let i = 6; i >= 0; i--) {
+  const d = new Date(); d.setDate(d.getDate() - i);
+  labels.push(d.toISOString().slice(0, 10));
+}
+
+function buildData(raw, key) {
+  const map = {}; raw.forEach(r => map[r.date] = r[key]);
+  return labels.map(d => map[d] || 0);
+}
+
+const chartOpts = (color) => ({
+  plugins: { legend: { display: false }, tooltip: {
+    backgroundColor: '#1E1E22', borderColor: '#3C3C43', borderWidth: 1,
+    titleColor: '#F0F0F5', bodyColor: '#8A8A95', padding: 10,
+    titleFont: { family: 'Inter', weight: '700' },
+    bodyFont: { family: 'Inter' }
+  }},
+  scales: {
+    x: { grid: { color: 'rgba(255,255,255,0.04)', drawBorder: false },
+         ticks: { color: '#48484F', font: { family: 'Inter', size: 11 }, maxRotation: 0 },
+         border: { display: false } },
+    y: { grid: { color: 'rgba(255,255,255,0.04)', drawBorder: false },
+         ticks: { color: '#48484F', font: { family: 'Inter', size: 11 }, stepSize: 1 },
+         border: { display: false }, beginAtZero: true }
+  }
+});
+
+new Chart(document.getElementById('workoutChart'), {
+  type: 'bar',
+  data: { labels: labels.map(d => d.slice(5)), datasets: [{
+    data: buildData(weeklyWorkouts, 'count'),
+    backgroundColor: (ctx) => {
+      const g = ctx.chart.ctx.createLinearGradient(0, 0, 0, 200);
+      g.addColorStop(0, 'rgba(0,241,159,0.8)'); g.addColorStop(1, 'rgba(0,241,159,0.2)');
+      return g;
+    },
+    borderRadius: 6, borderSkipped: false
+  }]},
+  options: chartOpts('teal')
+});
+
+new Chart(document.getElementById('aiChart'), {
+  type: 'bar',
+  data: { labels: labels.map(d => d.slice(5)), datasets: [{
+    data: buildData(weeklyAI, 'total'),
+    backgroundColor: (ctx) => {
+      const g = ctx.chart.ctx.createLinearGradient(0, 0, 0, 200);
+      g.addColorStop(0, 'rgba(76,158,255,0.8)'); g.addColorStop(1, 'rgba(76,158,255,0.2)');
+      return g;
+    },
+    borderRadius: 6, borderSkipped: false
+  }]},
+  options: chartOpts('blue')
+});
+
+// Heatmap
+let heatmapData = {};
+let currentMode = 'workout';
+
+async function loadHeatmap() {
+  const res = await fetch('/api/heatmap');
+  heatmapData = await res.json();
+  renderHeatmap('workout');
+}
+
+function switchHeatmap(mode, btn) {
+  currentMode = mode;
+  document.getElementById('hmWorkoutBtn').classList.remove('active', 'btn-primary');
+  document.getElementById('hmWorkoutBtn').classList.add('btn-outline-primary');
+  document.getElementById('hmAiBtn').classList.remove('active', 'btn-success');
+  document.getElementById('hmAiBtn').classList.add('btn-outline-success');
+  if (mode === 'workout') {
+    btn.classList.add('active', 'btn-primary'); btn.classList.remove('btn-outline-primary');
+  } else {
+    btn.classList.add('active', 'btn-success'); btn.classList.remove('btn-outline-success');
+  }
+  renderHeatmap(mode);
+}
+
+function renderHeatmap(mode) {
+  const data = mode === 'workout' ? heatmapData.workouts : heatmapData.ai;
+  const container = document.getElementById('heatmapDays');
+  container.innerHTML = '';
+  const today = new Date();
+  const days = 84;
+  const startDate = new Date(today);
+  startDate.setDate(startDate.getDate() - days + 1);
+  const startOffset = startDate.getDay();
+  for (let i = 0; i < startOffset; i++) {
+    const blank = document.createElement('div');
+    blank.className = 'heatmap-cell heatmap-blank';
+    container.appendChild(blank);
+  }
+  for (let i = 0; i < days; i++) {
+    const d = new Date(startDate); d.setDate(d.getDate() + i);
+    const key = d.toISOString().slice(0, 10);
+    const val = data[key] || 0;
+    let level = 0;
+    if (mode === 'workout') { if (val >= 3) level = 4; else if (val === 2) level = 3; else if (val === 1) level = 2; else if (val > 0) level = 1; }
+    else { if (val >= 120) level = 4; else if (val >= 60) level = 3; else if (val >= 30) level = 2; else if (val > 0) level = 1; }
+    const cell = document.createElement('div');
+    cell.className = `heatmap-cell heatmap-${mode}-${level}`;
+    cell.title = `${key}: ${val} ${mode === 'workout' ? 'workout(s)' : 'min'}`;
+    container.appendChild(cell);
+  }
+  // Legend
+  const legend = document.getElementById('hmLegend');
+  legend.innerHTML = '';
+  for (let i = 0; i <= 4; i++) {
+    const c = document.createElement('div');
+    c.className = `heatmap-legend-cell heatmap-${mode}-${i}`;
+    legend.appendChild(c);
+  }
+}
+
+async function saveGoals() {
+  await fetch('/api/goals', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      workouts_per_week: parseInt(document.getElementById('goalWorkouts').value),
+      ai_hours_per_week: parseInt(document.getElementById('goalAI').value)
+    })
+  });
+  location.reload();
+}
+
+loadHeatmap();
+</script>
+{% endblock %}
