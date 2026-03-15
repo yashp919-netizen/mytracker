@@ -9,6 +9,7 @@ DB_PATH = os.path.join(os.environ.get('RAILWAY_VOLUME_MOUNT_PATH', ''), 'tracker
     if os.environ.get('RAILWAY_VOLUME_MOUNT_PATH') else 'tracker.db'
 
 
+
 def get_db():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
@@ -379,7 +380,9 @@ def service_worker():
     return send_from_directory('static', 'sw.js', mimetype='application/javascript')
 
 
+# Always initialize DB — works with gunicorn and direct python
+init_db()
+
 if __name__ == '__main__':
-    init_db()
     print("\nTracker running -> http://localhost:5000\n")
     app.run(host='0.0.0.0', debug=True)
